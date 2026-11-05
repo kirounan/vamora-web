@@ -243,3 +243,20 @@ test('a full roster explains the explicit capacity adjustment before submission'
   assert.ok(document.querySelector('input[name=capacity]'));
   assert.equal(calls.length, 0);
 });
+
+test('team-only removal explains retention, previews affected fixtures and sends only the membership action', async () => {
+  await openCompetition({ ...competition, matches: [{ id: 'scheduled-1', status: 'SCHEDULED', homeTeamId: 'team-1', awayTeamId: null, homeTeamNickname: null, awayTeamNickname: 'Visitors', homePlayers: ['p0'], awayPlayers: [], events: [], scheduledTime: '2026-11-05T16:00:00Z' }] });
+  await click([...document.querySelectorAll('.admin-team button')].find(b => b.textContent.startsWith('Manage team')));
+  const dialog = document.querySelector('dialog');
+  await click([...dialog.querySelectorAll('summary')].find(s => s.textContent === 'Remove from team'));
+  const form = [...dialog.querySelectorAll('form')].find(f => f.closest('details').querySelector('summary').textContent === 'Remove from team');
+  await act(async () => { const select = form.querySelector('select'); select.value = 'p0'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.match(form.textContent, /player stays enrolled in the competition/i);
+  assert.match(form.textContent, /normal roster lock remains enforced/i);
+  assert.match(form.textContent, /1 scheduled lineup needs review/);
+  assert.match(form.querySelector('a').href, /\/live\?matchId=scheduled-1/);
+  form.querySelector('input[name=reason]').value = 'Urgent team correction';
+  await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  const body = JSON.parse(calls.find(c => c.options.method === 'POST').options.body);
+  assert.equal(body.action, 'REMOVE_TEAM_MEMBER'); assert.deepEqual(body.data, { teamId: 'team-1', userId: 'p0' });
+});

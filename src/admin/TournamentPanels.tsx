@@ -1,5 +1,6 @@
 import { formNumber, formString } from './form';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { adminApi, adminUpload, apiOrigin, dateTime, message, personName, readable } from './api';
 import type { Competition, Team } from './api';
 import type { RunAction } from './AdminCompetition';
@@ -29,6 +30,9 @@ export function TeamManagement({ competition: c, team, run, addPlayer, close }: 
   competition: Competition; team: Team; run: RunAction; addPlayer: () => void; close: () => void;
 }) {
   const canEnroll = ['DRAFT', 'OPEN', 'ONGOING'].includes(c.status);
+  const [removingPlayer, setRemovingPlayer] = useState('');
+  const affectedLineups = c.matches.filter(m => m.status === 'SCHEDULED' &&
+    (m.homeTeamId === team.id && m.homePlayers.includes(removingPlayer) || m.awayTeamId === team.id && m.awayPlayers.includes(removingPlayer)));
   return <section>
     <div className="admin-roster-summary"><Status value={team.approvalStatus}/><span>{team.members.length}/{c.maxPlayersPerTeam} players</span><span>Captain: {team.captainId ? personName(team.members.find(m => m.userId === team.captainId)?.user) : 'Not assigned'}</span></div>
     <h3>Current roster</h3>
@@ -41,8 +45,11 @@ export function TeamManagement({ competition: c, team, run, addPlayer, close }: 
         <Field label="Team name"><input name="name" defaultValue={team.name} required maxLength={100} /></Field></Operation>
       <Operation title="Change captain" onSubmit={(form) => run('CHANGE_CAPTAIN', { teamId: team.id, userId: formString(form, 'userId') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
         <Field label="Captain"><select name="userId" required defaultValue={team.captainId || ''}><option value="">Choose registered member</option>{team.members.filter((m) => !c.players.find((p) => p.userId === m.userId)?.isVirtual).map((m) => <option key={m.userId} value={m.userId}>{personName(m.user)}</option>)}</select></Field></Operation>
-      <Operation title="Remove member" button="Remove from team" danger onSubmit={(form) => run('REMOVE_TEAM_MEMBER', { teamId: team.id, userId: formString(form, 'userId') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
-        <Field label="Player"><select name="userId" required><option value="">Choose member</option>{team.members.map((m) => <option key={m.userId} value={m.userId}>{personName(m.user)}</option>)}</select></Field></Operation>
+      <Operation title="Remove from team" button="Remove from team" danger description="Urgent admin roster correction. The player stays enrolled in the competition with their statistics and recorded match history, and can be assigned to another team from Players. Fixture teams, schedules, rounds and results stay intact. Affected unstarted lineups lose this player and must be confirmed again; an affected saved default lineup is cleared. Assign a new captain first if needed, and finish this team’s running match. The normal roster lock remains enforced after this audited change."
+        onSubmit={(form) => run('REMOVE_TEAM_MEMBER', { teamId: team.id, userId: formString(form, 'userId') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
+        <Field label="Player"><select name="userId" required value={removingPlayer} onChange={event => setRemovingPlayer(event.target.value)}><option value="">Choose member</option>{team.members.map((m) => <option key={m.userId} value={m.userId}>{personName(m.user)}</option>)}</select></Field>
+        {removingPlayer && <Notice>{affectedLineups.length ? <>{affectedLineups.length} scheduled {affectedLineups.length === 1 ? 'lineup needs' : 'lineups need'} review after removal.<ul>{affectedLineups.map(m => <li key={m.id}><Link onClick={close} to={'/admin/competitions/' + c.id + '/live?matchId=' + encodeURIComponent(m.id)}>{matchSideName(c, m, 'home')} vs {matchSideName(c, m, 'away')} · {dateTime(m.scheduledTime)}</Link></li>)}</ul></> : 'No scheduled starting lineups contain this player.'} The player remains in this competition.</Notice>}
+      </Operation>
       <Operation title="Update player availability" onSubmit={(form) => run('PLAYER_STATE', { userId: formString(form, 'userId'), state: formString(form, 'state') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
         <div className="admin-form-grid"><Field label="Player"><select name="userId" required><option value="">Choose member</option>{team.members.map((m) => <option key={m.userId} value={m.userId}>{personName(m.user)}</option>)}</select></Field>
           <Field label="Availability"><select name="state">{['AVAILABLE', 'INJURED', 'SUSPENDED'].map((s) => <option key={s}>{s}</option>)}</select></Field></div></Operation>
