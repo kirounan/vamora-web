@@ -93,6 +93,28 @@
 .admin-recovery { margin-top: 28px; border-color: #82564e; }
 .admin-recovery > summary { color: #ffbdb1; }
 .admin-enrollment { background: #1b241b; border: 1px solid #829d4d; border-radius: 10px; padding: 28px; margin: 24px 0; scroll-margin-top: 24px; }
+.admin-dialog { color: var(--admin-text); background: var(--admin-bg); border: 1px solid #687564; border-radius: 16px; padding: 0; width: min(760px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 48px); overflow: hidden; box-shadow: 0 24px 100px #0009; }
+.admin-dialog[open] { display: flex; flex-direction: column; }
+.admin-dialog::backdrop { background: #060b08cc; }
+.admin-dialog-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 22px 26px; border-bottom: 1px solid var(--admin-line); flex-shrink: 0; }
+.admin-dialog-heading .admin-muted { margin: 0 0 6px; overflow-wrap: anywhere; }
+.admin-dialog-heading h2 { margin: 0; }
+.admin-dialog-body { padding: 24px 26px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 24px 100px; }
+.admin-dialog .admin-enrollment { padding: 0; margin: 0; background: transparent; border: 0; }
+.admin-enrollment-back { margin-bottom: 16px; min-height: 40px; }
+.admin-enrollment-review { display: flex; flex-direction: column; gap: 6px; background: var(--admin-raised); border: 1px solid var(--admin-line); padding: 16px; border-radius: 8px; margin: 16px 0 20px; overflow-wrap: anywhere; }
+.admin-enrollment-review span { color: var(--admin-muted); font-size: 13px; }
+.admin-enrollment-actions { position: sticky; bottom: -24px; padding: 16px 0; margin-bottom: -24px; background: var(--admin-bg); border-top: 1px solid var(--admin-line); }
+.admin-roster-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; color: var(--admin-muted); margin-bottom: 24px; }
+.admin-roster-add { margin: 18px 0 24px; }
+@media (max-width: 600px) {
+  .admin-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .admin-dialog-heading { padding: 18px 16px; gap: 12px; }
+  .admin-dialog-body { padding: 20px 16px; }
+  .admin-dialog .admin-source { display: grid; grid-template-columns: 1fr; }
+  .admin-enrollment-actions { bottom: -20px; margin-bottom: -20px; }
+  .admin-enrollment-actions > .primary { flex: 1 1 100%; }
+}
 .admin-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
 .admin-source { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 24px !important; }
 .admin-source legend { margin-bottom: 10px; font-size: 13px; font-weight: 700; }

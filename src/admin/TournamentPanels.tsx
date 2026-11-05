@@ -1,15 +1,14 @@
 import { formNumber, formString } from './form';
 import { useEffect, useState } from 'react';
 import { adminApi, adminUpload, apiOrigin, dateTime, message, personName, readable } from './api';
-import type { Competition } from './api';
+import type { Competition, Team } from './api';
 import type { RunAction } from './AdminCompetition';
 import { Empty, Field, Loading, Notice, Operation, Status } from './components';
 import RecoveryPanel from './RecoveryPanel';
 import { matchSideName } from './api';
-export function TeamsPanel({ competition: c, run, editable }: { competition: Competition; run: RunAction; editable: boolean }) {
-  const [selected, setSelected] = useState('');
-  const team = c.teams.find((t) => t.id === selected);
-  return <section><h2>Teams & rosters</h2>
+export function TeamsPanel({ competition: c, run, editable, manage, addPlayer }: { competition: Competition; run: RunAction; editable: boolean; manage: (teamId: string) => void; addPlayer: (teamId?: string) => void }) {
+  const canEnroll = editable && ['DRAFT', 'OPEN', 'ONGOING'].includes(c.status);
+  return <section><div className="admin-section-heading"><div><h2>Teams & rosters</h2><p className="admin-muted">Manage a roster or add a player directly to their team.</p></div>{canEnroll && <button className="admin-button primary" aria-haspopup="dialog" onClick={() => addPlayer()}>Add player</button>}</div>
     {editable && ['DRAFT', 'OPEN'].includes(c.status) && <Operation title="Create team" button="Create team" onSubmit={(form) => run('CREATE_TEAM', { name: formString(form, 'name') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
       <Field label="Team name"><input name="name" required maxLength={100} /></Field></Operation>}
     {!c.teams.length ? <Empty title="No teams yet">Create teams, then assign players from the Players tab.</Empty> : <div className="admin-team-grid">{c.teams.map((t) => <article className="admin-team" key={t.id}>
@@ -17,9 +16,27 @@ export function TeamsPanel({ competition: c, run, editable }: { competition: Com
       <p className="admin-muted">{t.members.length}/{c.maxPlayersPerTeam} players · {c.groups.find((g) => g.id === t.groupId)?.name || 'No group'}</p>
       <ul className="admin-roster">{t.members.map((m) => <li key={m.userId}><span>{personName(m.user)}</span><small>{t.captainId === m.userId ? 'Captain' : m.isStarter ? 'Starter' : 'Squad'}</small></li>)}</ul>
       {!t.members.length && <p className="admin-muted">No players assigned.</p>}
-      {editable && <button className="admin-button" onClick={() => setSelected(selected === t.id ? '' : t.id)}>Manage team</button>}
+      {editable && <div className="admin-form-actions">{canEnroll && t.approvalStatus === 'APPROVED' && <button className="admin-button primary" aria-haspopup="dialog" onClick={() => addPlayer(t.id)}>Add player<span className="admin-sr"> to {t.name}</span></button>}<button className="admin-button" aria-haspopup="dialog" onClick={() => manage(t.id)}>Manage team<span className="admin-sr"> {t.name}</span></button></div>}
     </article>)}</div>}
-    {team && editable && <section className="admin-edit-panel" key={team.id}><div className="admin-section-heading"><h2>{team.name}</h2><button className="admin-button" onClick={() => setSelected('')}>Close</button></div>
+    {editable && c.captainRequests?.filter((r) => r.status === 'PENDING' || r.status === 'APPROVED').map((request) =>
+      <Operation key={request.id} title={'Captain request · ' + personName(request.applicant) + ' · ' + readable(request.status)} onSubmit={(form) =>
+        run('CAPTAIN_REQUEST', { requestId: request.id, decision: formString(form, 'decision') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
+        <Field label="Decision"><select name="decision">{request.status === 'PENDING' ? <><option value="approve">Approve</option><option value="decline">Decline</option></> : <option value="release">Release unused reservation</option>}</select></Field>
+      </Operation>)}
+  </section>;
+}
+export function TeamManagement({ competition: c, team, run, addPlayer, close }: {
+  competition: Competition; team: Team; run: RunAction; addPlayer: () => void; close: () => void;
+}) {
+  const canEnroll = ['DRAFT', 'OPEN', 'ONGOING'].includes(c.status);
+  return <section>
+    <div className="admin-roster-summary"><Status value={team.approvalStatus}/><span>{team.members.length}/{c.maxPlayersPerTeam} players</span><span>Captain: {team.captainId ? personName(team.members.find(m => m.userId === team.captainId)?.user) : 'Not assigned'}</span></div>
+    <h3>Current roster</h3>
+    {team.members.length ? <ul className="admin-roster">{team.members.map(m => <li key={m.userId}><span>{personName(m.user)}</span><small>{team.captainId === m.userId ? 'Captain' : m.isStarter ? 'Starter' : 'Substitute'}</small></li>)}</ul> : <p className="admin-muted">This team has no players yet.</p>}
+    {canEnroll && team.approvalStatus === 'APPROVED' && <button className="admin-button primary admin-roster-add" onClick={addPlayer}>Add player to this team</button>}
+    {canEnroll && team.approvalStatus === 'PENDING' && <Notice>Approve this team using Review team approval before assigning players.</Notice>}
+    {team.approvalStatus === 'CANCELLED' && <Notice>This team is archived and cannot receive players.</Notice>}
+    <h3>Team controls</h3>
       <Operation title="Rename team" onSubmit={(form) => run('RENAME_TEAM', { teamId: team.id, name: formString(form, 'name') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
         <Field label="Team name"><input name="name" defaultValue={team.name} required maxLength={100} /></Field></Operation>
       <Operation title="Change captain" onSubmit={(form) => run('CHANGE_CAPTAIN', { teamId: team.id, userId: formString(form, 'userId') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
@@ -29,16 +46,10 @@ export function TeamsPanel({ competition: c, run, editable }: { competition: Com
       <Operation title="Update player availability" onSubmit={(form) => run('PLAYER_STATE', { userId: formString(form, 'userId'), state: formString(form, 'state') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
         <div className="admin-form-grid"><Field label="Player"><select name="userId" required><option value="">Choose member</option>{team.members.map((m) => <option key={m.userId} value={m.userId}>{personName(m.user)}</option>)}</select></Field>
           <Field label="Availability"><select name="state">{['AVAILABLE', 'INJURED', 'SUSPENDED'].map((s) => <option key={s}>{s}</option>)}</select></Field></div></Operation>
-      {team.approvalStatus === 'PENDING' && <Operation title="Review team approval" onSubmit={(form) => run('TEAM_DECISION', { teamId: team.id, status: formString(form, 'status') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
+      {team.approvalStatus === 'PENDING' && ['DRAFT', 'OPEN'].includes(c.status) && <Operation title="Review team approval" onSubmit={(form) => run('TEAM_DECISION', { teamId: team.id, status: formString(form, 'status') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
         <Field label="Decision"><select name="status"><option value="APPROVED">Approve team</option><option value="CANCELLED">Decline team</option></select></Field></Operation>}
       {['DRAFT', 'OPEN'].includes(c.status) && <Operation title="Delete unstarted team" button="Delete team" danger description="Existing fixture and setup restrictions still apply. Remove generated fixtures first when required."
-        onSubmit={async (form) => { await run('DELETE_TEAM', { teamId: team.id }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt')); setSelected(''); }} />}
-    </section>}
-    {editable && c.captainRequests?.filter((r) => r.status === 'PENDING' || r.status === 'APPROVED').map((request) =>
-      <Operation key={request.id} title={'Captain request · ' + personName(request.applicant) + ' · ' + readable(request.status)} onSubmit={(form) =>
-        run('CAPTAIN_REQUEST', { requestId: request.id, decision: formString(form, 'decision') }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
-        <Field label="Decision"><select name="decision">{request.status === 'PENDING' ? <><option value="approve">Approve</option><option value="decline">Decline</option></> : <option value="release">Release unused reservation</option>}</select></Field>
-      </Operation>)}
+        onSubmit={async (form) => { await run('DELETE_TEAM', { teamId: team.id }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt')); close(); }} />}
   </section>;
 }
 export function FixturesPanel({ competition: c, run, editable }: { competition: Competition; run: RunAction; editable: boolean }) {

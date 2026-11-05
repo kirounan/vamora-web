@@ -21,8 +21,8 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   return <div className="admin-field"><label htmlFor={id}>{label}</label>{control}{hint && <small id={id + '-hint'}>{hint}</small>}</div>;
 }
 export function Reason() { return <Field label="Reason for this change"><input name="reason" required maxLength={1000} placeholder="e.g. Late arrival approved by the organizer" /></Field>; }
-export function Submit({ busy, children = 'Save changes', danger = false }: { busy: boolean; children?: ReactNode; danger?: boolean }) {
-  return <button className={danger ? 'admin-button danger' : 'admin-button primary'} type="submit" disabled={busy}>{busy ? 'Saving…' : children}</button>;
+export function Submit({ busy, disabled = false, children = 'Save changes', danger = false }: { busy: boolean; disabled?: boolean; children?: ReactNode; danger?: boolean }) {
+  return <button className={danger ? 'admin-button danger' : 'admin-button primary'} type="submit" disabled={busy || disabled}>{busy ? 'Saving…' : children}</button>;
 }
 export function Operation({ title, children, onSubmit, button = 'Save changes', danger = false, description, revision: explicitRevision, recordRevision = '' }: {
   title: string; children?: ReactNode; onSubmit: (form: FormData) => Promise<unknown>; button?: string; danger?: boolean; description?: string; revision?: string; recordRevision?: string;
