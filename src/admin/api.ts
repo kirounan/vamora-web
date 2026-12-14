@@ -45,12 +45,15 @@ export interface Competition {
   location: string; additionalLocations: string[]; countryId: string; cityId: string | null;
   startTime: string; duration: number; maxTeams: number; maxPlayersPerTeam: number; playersInMatch: number;
   hasFantasy: boolean; description: string | null; currency: string; fees: number;
+  allowPlayerReEntry?: boolean; substitutionsLimit?: number | null;
+  rules?: { substitutionLock: string | null; thirdPlaceEnableLock: string | null; thirdPlaceDisableLock: string | null };
   firstPrize: string | null; secondPrize: string | null; thirdPrize: string | null;
   creatorId: string; creator: Person; admins: { userId: string; user: Person }[];
   players: Participant[]; teams: Team[]; matches: Match[]; rounds: Round[];
   groups: { id: string; name: string; standings: { teamId: string; played: number; points: number; goalDifference: number }[] }[];
   tournamentSlots: { id: string; roundId: string; bracketRound: number; slotNumber: number; homeTeamId: string | null; awayTeamId: string | null; winnerTeamId: string | null; isThirdPlace: boolean; status: string }[];
   groupKnockoutSettings: { numberOfGroups: number; qualifiersPerGroup: number; bestPlacedCount: number; defaultMatchDuration: number | null; thirdPlaceMatch: boolean; assignmentMode: string; knockoutSeedingMode: string } | null;
+  tournamentSettings?: { thirdPlaceMatch: boolean } | null;
   resultPhotos: { slot: string; imageUrl: string | null; subjectId: string | null; version: number }[];
   captainRequests: { id: string; status: string; teamId: string | null; applicant: Person }[];
 }

@@ -163,8 +163,62 @@ function ResultPhotos({ competition: c, saved }: { competition: Competition; sav
       </Operation>;
     })}</section>;
 }
+function ThirdPlaceRule({ competition: c, run }: { competition: Competition; run: RunAction }) {
+  const enabled = Boolean(c.type === 'TOURNAMENT'
+    ? c.tournamentSettings?.thirdPlaceMatch
+    : c.groupKnockoutSettings?.thirdPlaceMatch);
+  const [nextEnabled, setNextEnabled] = useState(enabled);
+  const bronzeSlotExists = c.tournamentSlots.some((slot) => slot.isThirdPlace);
+  const hasBracket = c.tournamentSlots.length > 0;
+  const enableLock = c.rules?.thirdPlaceEnableLock;
+  const disableLock = c.rules?.thirdPlaceDisableLock;
+  const lock = nextEnabled ? enableLock : disableLock;
+  const effect = hasBracket
+    ? nextEnabled ? 'Add or repair the third-place slot and route both semifinal losers to it.'
+      : 'Remove the third-place slot and any unstarted fixture linked to it.'
+    : nextEnabled ? 'Include a third-place fixture when the bracket is generated.'
+      : 'Generate the bracket without a third-place fixture.';
+
+  return <><p className="admin-muted">Third-place match: {enabled ? 'On' : 'Off'}
+    {enabled && hasBracket && !bronzeSlotExists && ' · Bracket slot missing'}</p>
+    {enableLock && disableLock ? <Notice>{enableLock === disableLock ? enableLock : <>{enableLock} {disableLock}</>}</Notice>
+      : <Operation title="Third-place match" button="Save third-place rule" onSubmit={(form) => {
+        if (lock) return Promise.reject(new Error(lock));
+        return run('THIRD_PLACE_RULE', { thirdPlaceMatch: nextEnabled }, formString(form, 'reason'),
+          formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'));
+      }}>
+        <Field label="Third-place fixture"><select value={String(nextEnabled)} onChange={(event) => setNextEnabled(event.target.value === 'true')}>
+          <option value="true" disabled={Boolean(enableLock)}>On</option>
+          <option value="false" disabled={Boolean(disableLock)}>Off</option>
+        </select></Field>
+        {lock ? <Notice>{lock}</Notice> : <p className="admin-muted" role="status">{effect}</p>}
+      </Operation>}
+  </>;
+}
+
+function CompetitionRules({ competition: c, run }: { competition: Competition; run: RunAction }) {
+  if (!c.rules) return null;
+  return <section>
+    <h3 className="admin-subheading">Match rules</h3>
+    <p className="admin-muted">Player re-entry: {c.allowPlayerReEntry ? 'On' : 'Off'} · Substitutions per team: {c.substitutionsLimit ?? 'Unlimited'}</p>
+    {c.rules.substitutionLock ? <Notice>{c.rules.substitutionLock}</Notice>
+      : <Operation title="Substitution rules" button="Save substitution rules" onSubmit={(form) => run('SUBSTITUTION_RULES', {
+        allowPlayerReEntry: form.get('allowPlayerReEntry') === 'on',
+        substitutionsLimit: formString(form, 'substitutionsLimit') === '' ? null : formNumber(form, 'substitutionsLimit'),
+      }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}>
+        <label className="admin-checkbox"><input name="allowPlayerReEntry" type="checkbox" defaultChecked={c.allowPlayerReEntry} />Allow substituted players to re-enter</label>
+        <Field label="Substitutions per team per match" hint="Leave blank for unlimited. Enter 0 to disable substitutions.">
+          <input name="substitutionsLimit" type="number" min={0} max={2147483647} step={1} defaultValue={c.substitutionsLimit ?? ''} />
+        </Field>
+      </Operation>}
+    {['GROUP_KNOCKOUT', 'TOURNAMENT'].includes(c.type) &&
+      <ThirdPlaceRule key={c.id + ':' + String(c.groupKnockoutSettings?.thirdPlaceMatch ?? c.tournamentSettings?.thirdPlaceMatch)} competition={c} run={run} />}
+  </section>;
+}
+
 export function SettingsPanel({ competition: c, run, editable, saved }: { competition: Competition; run: RunAction; editable: boolean; saved: () => Promise<void> }) {
   return <section><h2>Competition settings</h2><dl className="admin-impact"><div><dt>Organizer</dt><dd>{personName(c.creator)}</dd></div><div><dt>Start</dt><dd>{dateTime(c.startTime)}</dd></div><div><dt>Team capacity</dt><dd>{c.maxPlayersPerTeam} players</dd></div><div><dt>Format</dt><dd>{c.playersInMatch} a side · {c.hasFantasy ? 'Fantasy enabled' : 'Fantasy disabled'}</dd></div></dl>
+    <CompetitionRules competition={c} run={run} />
     {editable && <><Operation title="Edit competition details" onSubmit={(form) => run('UPDATE_SETTINGS', {
       name: formString(form, 'name'), description: formString(form, 'description'), location: formString(form, 'location'),
       additionalLocations: formString(form, 'venues').split('\n').map((s) => s.trim()).filter(Boolean), maxPlayersPerTeam: formNumber(form, 'capacity'),
@@ -183,13 +237,14 @@ export function SettingsPanel({ competition: c, run, editable, saved }: { compet
       <OrganizerPanel competition={c} run={run} />
       {c.type === 'GROUP_KNOCKOUT' && ['DRAFT', 'OPEN'].includes(c.status) && <Operation title="Hybrid format settings" onSubmit={(form) => run('GROUP_SETTINGS', {
         numberOfGroups: formNumber(form, 'groups'), qualifiersPerGroup: formNumber(form, 'qualifiers'), bestPlacedCount: formNumber(form, 'bestPlaced'),
-        knockoutSeedingMode: formString(form, 'seeding'), thirdPlaceMatch: form.get('thirdPlace') === 'on',
+        knockoutSeedingMode: formString(form, 'seeding'),
+        ...(!c.rules ? { thirdPlaceMatch: form.get('thirdPlace') === 'on' } : {}),
       }, formString(form, 'reason'), formString(form, 'requestId'), formString(form, 'expectedUpdatedAt'))}><div className="admin-form-grid">
         <Field label="Groups"><input name="groups" type="number" min={1} max={16} defaultValue={c.groupKnockoutSettings?.numberOfGroups || 2} required /></Field>
         <Field label="Qualifiers per group"><input name="qualifiers" type="number" min={1} max={4} defaultValue={c.groupKnockoutSettings?.qualifiersPerGroup || 2} required /></Field>
         <Field label="Extra best-placed qualifiers"><input name="bestPlaced" type="number" min={0} max={16} defaultValue={c.groupKnockoutSettings?.bestPlacedCount || 0} required /></Field>
         <Field label="Knockout draw"><select name="seeding" defaultValue={c.groupKnockoutSettings?.knockoutSeedingMode}><option value="CROSS_GROUP">Cross-group</option><option value="RANDOM_DRAW">Random draw</option><option value="MANUAL">Manual draw</option></select></Field>
-        <label className="admin-checkbox"><input type="checkbox" name="thirdPlace" defaultChecked={c.groupKnockoutSettings?.thirdPlaceMatch} />Third-place match</label></div></Operation>}
+        {!c.rules && <label className="admin-checkbox"><input type="checkbox" name="thirdPlace" defaultChecked={c.groupKnockoutSettings?.thirdPlaceMatch} />Third-place match</label>}</div></Operation>}
     </>}
   </section>;
 }

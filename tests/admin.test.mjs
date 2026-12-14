@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
 import { createElement, act, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-let vite, Enrollment, AdminApp, Operation, CompetitionRevision, Dialog, root, dom, calls, respond, createRoot;
+let vite, Enrollment, AdminApp, Operation, CompetitionRevision, SettingsPanel, Dialog, root, dom, calls, respond, createRoot;
 const originals = { window: globalThis.window, document: globalThis.document, FormData: globalThis.FormData, Event: globalThis.Event, HTMLElement: globalThis.HTMLElement, fetch: globalThis.fetch };
 const competition = {
   name: 'Roster verification', type: 'GAMEDAY', status: 'DRAFT', uniqueCode: 'ROSTER', location: 'Test pitch', players: [], matches: [], groups: [], admins: [], rounds: [], captainRequests: [], tournamentSlots: [], resultPhotos: [],
@@ -23,6 +23,7 @@ before(async () => {
   AdminApp = (await vite.ssrLoadModule('/src/admin/AdminApp.tsx')).default;
   ({ Operation } = await vite.ssrLoadModule('/src/admin/components.tsx'));
   ({ CompetitionRevision } = await vite.ssrLoadModule('/src/admin/revision.ts'));
+  ({ SettingsPanel } = await vite.ssrLoadModule('/src/admin/TournamentPanels.tsx'));
 });
 after(async () => { await vite?.close(); });
 beforeEach(() => {
@@ -41,6 +42,53 @@ afterEach(async () => {
 });
 const render = async (element) => act(async () => root.render(element));
 const submit = async () => act(async () => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+
+test('Cup settings expose scoped rules with an impact preview and revision', async () => {
+  const c = {
+    ...competition, type: 'TOURNAMENT', status: 'ONGOING',
+    allowPlayerReEntry: false, substitutionsLimit: null,
+    tournamentSettings: { thirdPlaceMatch: false },
+    tournamentSlots: [{ id: 'final', isThirdPlace: false }],
+    rules: { substitutionLock: null, thirdPlaceEnableLock: null, thirdPlaceDisableLock: null },
+  };
+  const changes = [];
+  const run = async (...args) => {
+    changes.push(args);
+    return c.updatedAt;
+  };
+  const show = (record) => createElement(CompetitionRevision.Provider, { value: c.updatedAt },
+    createElement(SettingsPanel, { competition: record, editable: false, run, saved: async () => {} }));
+  await render(show(c));
+  assert.equal(document.querySelector('input[name=capacity]'), null);
+  const reentry = document.querySelector('input[name=allowPlayerReEntry]');
+  await act(async () => reentry.click());
+  reentry.form.elements.reason.value = 'Agree on rolling substitutes';
+  await submit();
+  assert.deepEqual(changes[0].slice(0, 3),
+    ['SUBSTITUTION_RULES', { allowPlayerReEntry: true, substitutionsLimit: null }, 'Agree on rolling substitutes']);
+  assert.equal(changes[0][4], c.updatedAt);
+
+  const select = document.querySelector('select');
+  await act(async () => {
+    select.value = 'true';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  assert.match(select.form.textContent, /Add or repair the third-place slot/);
+  select.form.elements.reason.value = 'Schedule the bronze match';
+  await act(async () => select.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  assert.deepEqual(changes[1].slice(0, 3),
+    ['THIRD_PLACE_RULE', { thirdPlaceMatch: true }, 'Schedule the bronze match']);
+  assert.equal(changes[1][4], c.updatedAt);
+
+  await render(show({ ...c, rules: {
+    substitutionLock: 'Finish the running match.',
+    thirdPlaceEnableLock: 'Semifinals started.',
+    thirdPlaceDisableLock: 'Semifinals started.',
+  } }));
+  assert.equal(document.querySelector('form'), null);
+  assert.match(document.body.textContent, /Finish the running match/);
+  assert.match(document.body.textContent, /Semifinals started/);
+});
 async function fillEnrollment() {
   await setText(document.querySelector('input[name=name]'), 'Late Guest');
   document.querySelector('input[name=reason]').value = 'Late arrival approved';

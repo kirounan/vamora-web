@@ -54,7 +54,7 @@ export default function AdminCompetition() {
     <div className="admin-context-line"><span>{data.players.length} participants · {data.teams.length} teams · {live.length} live</span>
       <span>{updated ? 'Updated ' + updated.toLocaleTimeString('en-GB') : 'Refreshing…'}<button className="admin-text-button" onClick={() => void load()}>Refresh</button></span></div>
     {error && <Notice error>{error} Existing data is shown. Refresh before making another change.</Notice>}
-    {!editable && <Notice>This format is read-only. Full administration is available for Gameday and Hybrid.</Notice>}
+    {!editable && <Notice>{data.rules ? 'Match rules can be managed in Settings. Other competition tools are read-only.' : 'This format is read-only. Full administration is available for Gameday and Hybrid.'}</Notice>}
     {canEnroll && unassigned.length > 0 && data.teams.length > 0 && <div className="admin-attention"><span>{unassigned.length} actual {unassigned.length === 1 ? 'player needs' : 'players need'} a team.</span><button className="admin-text-button" onClick={() => setTab('Players')}>Review players</button></div>}
     {success && <Notice>{success} <button className="admin-text-button" onClick={() => { setTab('Players'); setSuccess(''); }}>View players</button></Notice>}
     <AnalyticsTabs base={'/admin/competitions/'+id} tabs={Object.entries(names)}/>
