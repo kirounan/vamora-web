@@ -48,6 +48,23 @@ test("existing competition invite continues to open the join route", () => {
   );
 });
 
+test("Android App Links identify the Play-signed Vamora app", async () => {
+  const statements = JSON.parse(
+    await readFile("public/.well-known/assetlinks.json", "utf8"),
+  );
+  assert.ok(
+    statements.some(
+      ({ relation, target }) =>
+        relation.includes("delegate_permission/common.handle_all_urls") &&
+        target.namespace === "android_app" &&
+        target.package_name === "com.vamora.fanasicomob" &&
+        target.sha256_cert_fingerprints.includes(
+          "30:E5:22:C3:67:E9:9B:07:C2:58:63:12:A4:64:18:91:B2:91:48:70:AD:09:37:E4:59:63:0E:38:D3:70:B3:2D",
+        ),
+    ),
+  );
+});
+
 test("Apple association and standalone static server cover captain handoff", async () => {
   const association = JSON.parse(
     await readFile("public/.well-known/apple-app-site-association", "utf8"),
