@@ -48,7 +48,7 @@ test("existing competition invite continues to open the join route", () => {
   );
 });
 
-test("Android App Links identify the Play-signed Vamora app", async () => {
+test("Android App Links and credential sharing identify the Play-signed Vamora app", async () => {
   const statements = JSON.parse(
     await readFile("public/.well-known/assetlinks.json", "utf8"),
   );
@@ -56,6 +56,7 @@ test("Android App Links identify the Play-signed Vamora app", async () => {
     statements.some(
       ({ relation, target }) =>
         relation.includes("delegate_permission/common.handle_all_urls") &&
+        relation.includes("delegate_permission/common.get_login_creds") &&
         target.namespace === "android_app" &&
         target.package_name === "com.vamora.fanasicomob" &&
         target.sha256_cert_fingerprints.includes(
