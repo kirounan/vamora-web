@@ -1,0 +1,32 @@
+.admin-app .rating-count {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: #c5342a;
+  color: white;
+  font-weight: 800;
+}
+.rating-alert, .rating-issues article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  background: var(--admin-panel);
+  overflow-wrap: anywhere;
+}
+.rating-alert {
+  background: #391e1d;
+  border-color: #a24640;
+  border-left: 4px solid #ff786a;
+  color: var(--admin-error);
+}
+.rating-alert a { color: #fff; font-weight: 700; }
+.rating-alert p, .rating-issues article p { margin: 0; }
+.rating-issues article h2 { margin: 4px 0; }
+.rating-issues article small { color: var(--admin-muted); font-size: 13px; }
+.rating-issues article > div { min-width: 0; }

@@ -10,6 +10,8 @@ import AdminCompetition from './AdminCompetition';
 import AdminVirtualPlayers from './AdminVirtualPlayers';
 import { AnalyticsOverview, AnalyticsReport, AnalyticsSectionPage, AnalyticsEntityPage, AnalyticsRecordPage, AdminIndexRedirect, AdminCompetitionRedirect, AdminNotFound } from './AnalyticsViews';
 import './admin.css';
+import { RatingAlert, RatingIssues } from './RatingIssues';
+import { useRatingIssues } from './useRatingIssues';
 
 function Login({ signedIn }: { signedIn: (username: string) => void }) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -36,6 +38,8 @@ export default function AdminApp() {
   const [checking, setChecking] = useState(true); const [error, setError] = useState('');
   const [navigationOpen,setNavigationOpen]=useState(false);
   const navigate = useNavigate();
+  const feed = useRatingIssues(session);
+  const issueCount = feed.issues?.length ?? 0;
   useEffect(() => {
     let active = true;
     adminApi<{ username: string }>('/auth/session').then((result) => { if (active) setSession(result.username); })
@@ -55,11 +59,12 @@ export default function AdminApp() {
       : <><a href="#admin-content" className="admin-skip">Skip to content</a>
         <aside className="admin-sidebar"><Link to="/admin" className="admin-brand"><img src="/icon-48.png" alt="" width="32" height="32" /><span>VAMORA<small>Administration</small></span></Link>
           <button className="admin-button admin-navigation-toggle" aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={()=>setNavigationOpen(!navigationOpen)}><Icon name="menu" size={18}/>Browse administration</button>
-          <nav id="admin-navigation" className={navigationOpen?'is-open':''} aria-label="Administration">{[['overview','Overview'],['competitions','Competitions'],['users','Users'],['matches','Matches'],['ratings','Ratings'],['fantasy','Fantasy'],['teams','Teams'],['community','Community'],['operations','Operations'],['virtual-players','Virtual players']].map(([path,title])=><NavLink key={path} to={'/admin/'+path} onClick={()=>{setNavigationOpen(false);document.getElementById('admin-content')?.focus();}}><Icon name={path==='competitions'?'trophy':path==='matches'?'ball':'people'} size={20}/>{title}</NavLink>)}</nav>
+          <nav id="admin-navigation" className={navigationOpen?'is-open':''} aria-label="Administration">{[['overview','Overview'],['competitions','Competitions'],['users','Users'],['matches','Matches'],['ratings','Ratings'],['fantasy','Fantasy'],['teams','Teams'],['community','Community'],['operations','Operations'],['virtual-players','Virtual players']].map(([path,title])=><NavLink key={path} to={'/admin/'+path} onClick={()=>{setNavigationOpen(false);document.getElementById('admin-content')?.focus();}}><Icon name={path==='competitions'?'trophy':path==='matches'?'ball':'people'} size={20}/>{title}{path === 'ratings' && issueCount > 0 && <span className="rating-count">{issueCount}</span>}</NavLink>)}</nav>
           <div className="admin-sidebar-bottom"><span>Signed in as <strong>{session}</strong></span><button className="admin-button" onClick={logout}>Sign out</button></div>
         </aside>
         <main id="admin-content" tabIndex={-1} className="admin-content">{error && <Notice error>{error}</Notice>}
-          <Routes><Route index element={<AdminIndexRedirect />} /><Route path="overview" element={<AnalyticsOverview/>}/>
+          <RatingAlert {...feed} />
+          <Routes><Route path="ratings/issues" element={<RatingIssues {...feed} />} /><Route index element={<AdminIndexRedirect />} /><Route path="overview" element={<AnalyticsOverview/>}/>
             <Route path="competitions" element={<AdminCompetitions/>}/><Route path="competitions/:id" element={<AdminCompetitionRedirect/>}/><Route path="competitions/:id/:section" element={<AdminCompetition />} />
             <Route path="users" element={<AnalyticsReport resource="users" defaults={{range:'all',sort:'createdAt',dir:'desc'}} showCharts={false}/>}/><Route path="users/:userId/:section?" element={<AnalyticsEntityPage kind="users"/>}/>
             <Route path="matches" element={<AnalyticsReport resource="matches"/>}/><Route path="matches/:matchId/:section?" element={<AnalyticsEntityPage kind="matches"/>}/>

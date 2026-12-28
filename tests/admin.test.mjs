@@ -43,6 +43,28 @@ afterEach(async () => {
 const render = async (element) => act(async () => root.render(element));
 const submit = async () => act(async () => document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
 
+test('rating alerts open a protected retry and clear after verification', async () => {
+  let missing = true;
+  respond = async url => {
+    if (url.endsWith('/auth/session')) return Response.json({ username: 'admin', csrfToken: 'check' });
+    if (url.endsWith('/rating-issues/m1/retry')) {
+      missing = false;
+      return Response.json({ status: 'recovered' });
+    }
+    return Response.json(missing ? [{ id: 'm1', competition: 'Cup', home: 'A', away: 'B',
+      endedAt: '2026-12-25T14:00:00Z', missing: 21, attempts: 0, reason: 'Missing ratings' }] : []);
+  };
+  await render(createElement(MemoryRouter, { initialEntries: ['/admin/ratings/issues'] },
+    createElement(Routes, null, createElement(Route, { path: '/admin/*', element: createElement(AdminApp) }))));
+  assert.match(document.querySelector('.rating-alert').textContent, /21 missing ratings/);
+  assert.equal(document.querySelector('.rating-count').textContent, '1');
+  await act(async () => document.querySelector('.rating-issues button').click());
+  const retry = calls.find(call => call.url.endsWith('/retry'));
+  assert.equal(retry.options.headers['X-Admin-CSRF'], 'check');
+  assert.equal(document.querySelector('.rating-alert'), null);
+  assert.match(document.body.textContent, /No outstanding rating issues/);
+});
+
 test('Cup settings expose scoped rules with an impact preview and revision', async () => {
   const c = {
     ...competition, type: 'TOURNAMENT', status: 'ONGOING',
