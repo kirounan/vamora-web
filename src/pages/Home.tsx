@@ -195,7 +195,7 @@ export default function Home() {
           <p>
             {t(
               "Turn your real matches into leagues and fantasy football with friends.",
-              "حوّل ماتشاتك الحقيقية لدوري وفانتازي مع صحابك.",
+              "مع ڤامورا (فامورا)، حوّل ماتشاتك الحقيقية لدوري وفانتازي مع صحابك.",
             )}
           </p>
           <StoreLinks />

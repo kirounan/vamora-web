@@ -84,6 +84,23 @@ test("utility metadata is noindex and never contains invitation tokens or query 
     assert.ok(!head.includes('rel="canonical"'));
   }
 });
+test("both Arabic brand spellings are visible before JavaScript and identify the same site", () => {
+  const { html, head } = renderPage("/");
+  assert.match(head, /<title[^>]*>ڤامورا \(فامورا\) \|/);
+  assert.match(html, /<p>مع ڤامورا \(فامورا\)،/);
+  assert.match(head, /name="description" content="[^"]*Vamora/);
+  for (const path of ["/", "/en"]) {
+    const json = renderPage(path).head.match(
+      /<script[^>]+type="application\/ld\+json">([^<]+)<\/script>/,
+    );
+    const graph = JSON.parse(json[1])["@graph"];
+    for (const type of ["Organization", "WebSite"]) {
+      const entity = graph.find((item) => item["@type"] === type);
+      assert.equal(entity.name, "Vamora");
+      assert.deepEqual(entity.alternateName, ["ڤامورا", "فامورا"]);
+    }
+  }
+});
 test("public structured data is factual and excludes invented ratings", () => {
   const head = renderPage("/").head;
   assert.ok(head.includes("application/ld+json"));

@@ -24,10 +24,10 @@ export function getPageMeta(pathname: string, search = ""): PageMeta {
       kind: "home",
       index: true,
       title: ar
-        ? "Vamora | صحابك. ملعبك. مجدك."
+        ? "ڤامورا (فامورا) | تنظيم بطولات كرة القدم والفانتازي"
         : "Vamora | Your mates. Your pitch. Your glory.",
       description: ar
-        ? "حوّل ماتشاتك الحقيقية لدوري وفانتازي مع صحابك. كوّن فريقك، تابع نقاطك وتقييمك، ونظّم بطولتك مع Vamora على iOS وAndroid."
+        ? "حوّل ماتشاتك الحقيقية لدوري وفانتازي مع صحابك. نظّم بطولتك، تابع تقييمك وإحصائياتك مع تطبيق Vamora."
         : "Turn real football with friends into leagues and fantasy squads. Track match events, player ratings and leaderboards. Get Vamora for iOS and Android.",
       canonical: WEBSITE_URL + (ar ? "/" : "/en"),
       alternate: WEBSITE_URL + (ar ? "/en" : "/"),
@@ -125,6 +125,7 @@ export function renderHead(meta: PageMeta) {
     );
   }
   if (meta.kind === "home") {
+    const arabicNames = ["ڤامورا", "فامورا"];
     const data = {
       "@context": "https://schema.org",
       "@graph": [
@@ -132,6 +133,7 @@ export function renderHead(meta: PageMeta) {
           "@type": "Organization",
           "@id": WEBSITE_URL + "/#organization",
           name: "Vamora",
+          alternateName: arabicNames,
           url: WEBSITE_URL,
           logo: WEBSITE_URL + "/icon-512.png",
           email: "m2ktechies@gmail.com",
@@ -140,6 +142,7 @@ export function renderHead(meta: PageMeta) {
           "@type": "WebSite",
           "@id": WEBSITE_URL + "/#website",
           name: "Vamora",
+          alternateName: arabicNames,
           url: WEBSITE_URL,
           inLanguage: ["ar", "en"],
           publisher: { "@id": WEBSITE_URL + "/#organization" },
