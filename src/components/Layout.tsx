@@ -45,6 +45,7 @@ export default function Layout() {
             <a href={home + "#how-it-works"}>{t("How to play", "كيف تلعب")}</a>
             <a href={home + "#features"}>{t("Features", "المميزات")}</a>
             <a href={home + "#faq"}>{t("FAQs", "الأسئلة الشائعة")}</a>
+            <a href={home + "#support"}>{t("Contact", "تواصل معنا")}</a>
           </nav>
           <div className="header-actions">
             <Link
@@ -100,6 +101,9 @@ export default function Layout() {
             </a>
             <a onClick={close} href={home + "#faq"}>
               {t("FAQs", "الأسئلة الشائعة")}
+            </a>
+            <a onClick={close} href={home + "#support"}>
+              {t("Contact", "تواصل معنا")}
             </a>
             <a onClick={close} href={home + "#download"}>
               {t("Get the app", "حمّل التطبيق")}

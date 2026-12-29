@@ -169,7 +169,7 @@ em {
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 44px;
+  gap: clamp(24px, 2.8vw, 44px);
   direction: rtl;
 }
 .desktop-nav a {
@@ -442,16 +442,18 @@ em {
     padding-top: 34px;
   }
 }
-@media (max-width: 800px) {
-  .container {
-    width: 88%;
-  }
+@media (max-width: 960px) {
   .desktop-nav,
   .header-download {
     display: none;
   }
   .menu-button {
     display: flex;
+  }
+}
+@media (max-width: 800px) {
+  .container {
+    width: 88%;
   }
   .header-inner {
     width: 88%;
@@ -937,8 +939,95 @@ em {
 .download-section .store-link:hover {
   background: #28391c;
 }
-.download-section + .site-footer {
-  margin-top: 0;
+.support {
+  background: #18201b;
+  padding-block: clamp(48px, 5vw, 80px);
+}
+.support-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16% auto;
+  grid-template-areas: "title play actions" "intro play actions";
+  gap: 8px 5%;
+  align-items: center;
+}
+.support h2 {
+  grid-area: title;
+  font-size: clamp(32px, 3.45vw, 52px);
+  line-height: 1.5;
+  letter-spacing: -0.025em;
+}
+.support p {
+  grid-area: intro;
+  max-width: 40ch;
+  text-wrap: pretty;
+}
+.support-play {
+  grid-area: play;
+  width: 100%;
+  color: #94a596;
+}
+[dir="rtl"] .support-play {
+  transform: scaleX(-1);
+}
+.support-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 1.5vw, 24px);
+  position: relative;
+}
+.support-actions a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lime);
+  font-size: clamp(24px, 2.65vw, 42px);
+  font-weight: 800;
+  line-height: 1.65;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #788f42;
+  text-underline-offset: 0.25em;
+}
+.support-actions a:hover {
+  text-decoration-color: currentColor;
+}
+.support-actions button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid #667367;
+  border-radius: 8px;
+}
+.support-actions button:hover {
+  color: var(--lime);
+  border-color: currentColor;
+}
+.support-actions [role="status"] {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .support-inner {
+    grid-template-columns: 1fr min(24vw, 120px);
+    grid-template-areas: "title play" "intro intro" "actions actions";
+    max-width: 520px;
+  }
+  .support-actions {
+    margin-top: 16px;
+  }
+  .support-actions a {
+    font-size: clamp(19px, 6.2vw, 36px);
+  }
 }
 @media (max-width: 1000px) {
   .feature-layout {

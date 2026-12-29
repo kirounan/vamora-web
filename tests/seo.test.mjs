@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, after, test } from "node:test";
 import { createServer } from "vite";
+import { JSDOM } from "jsdom";
 let server, getPageMeta, renderHead, resolveLocale, languageHref, renderPage;
 before(async () => {
   server = await createServer({
-  server: { middlewareMode: true, hmr: false },
+    server: { middlewareMode: true, ws: false },
     appType: "custom",
   });
   ({ getPageMeta, renderHead } = await server.ssrLoadModule("/src/lib/seo.ts"));
@@ -67,6 +68,26 @@ test("public pages render meaningful Arabic/English content and localized metada
   assert.ok(en.includes("May 3, 2026"));
   assert.ok(renderPage("/").html.includes("صحابك."));
   assert.ok(renderPage("/en").html.includes("Your mates."));
+});
+test("both locales share the support address across navigation, FAQ, policy and search", () => {
+  const email = "contact@vamora.net";
+  for (const path of ["/", "/en", "/privacy-policy", "/en/privacy-policy"]) {
+    const { html, head } = renderPage(path);
+    const doc = JSDOM.fragment(html);
+    const home = path.startsWith("/en") ? "/en" : "/";
+    assert.ok(doc.querySelector(`.desktop-nav a[href="${home}#support"]`));
+    assert.ok(doc.querySelector('footer a[href^="mailto:"]'));
+    for (const link of doc.querySelectorAll('a[href^="mailto:"]')) {
+      assert.equal(link.getAttribute("href"), "mailto:" + email);
+    }
+    if (path === home) {
+      assert.equal(doc.querySelector("#support a[dir=ltr]").textContent, email);
+      assert.equal(doc.querySelector('#faq a[href^="mailto:"]').textContent, email);
+      assert.ok(head.includes(`"email":"${email}"`));
+    } else {
+      assert.equal(doc.querySelector('#contact ~ ul a[href^="mailto:"]').textContent, email);
+    }
+  }
 });
 test("utility metadata is noindex and never contains invitation tokens or query values", () => {
   for (const path of [

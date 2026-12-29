@@ -9,7 +9,7 @@ let server, DeleteAccount, root, dom, calls, respond;
 const originalFetch = globalThis.fetch;
 before(async () => {
   server = await createServer({
-  server: { middlewareMode: true, hmr: false },
+    server: { middlewareMode: true, ws: false },
     appType: "custom",
   });
   DeleteAccount = (await server.ssrLoadModule("/src/pages/DeleteAccount.tsx"))
@@ -86,6 +86,7 @@ test("sign-in alone never deletes; explicit acknowledgement and final action are
   assert.equal(calls.length, 2);
   assert.equal(calls[1].options.method, "DELETE");
   assert.equal(calls[1].options.headers.Authorization, "Bearer MOCK_TOKEN");
+  assert.ok(document.querySelector('a[href="mailto:contact@vamora.net"]'));
   assert.ok(
     document
       .querySelector("[role=status]")

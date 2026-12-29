@@ -38,7 +38,7 @@ Vamora. User-supplied lime shield logos from `C:/Users/kirol/Downloads/logo_png.
 
 ## Evidence on Hand
 
-Mobile product record at `D:/2MK/fanasicomob/PRODUCT.md`, mobile source and translations, existing website content, live store listings. Google Play package `com.vamora.fanasicomob`; Apple app ID `6774752743`. Support: m2ktechies@gmail.com.
+Mobile product record at `D:/2MK/fanasicomob/PRODUCT.md`, mobile source and translations, existing website content, live store listings. Google Play package `com.vamora.fanasicomob`; Apple app ID `6774752743`. Support: contact@vamora.net.
 
 ## Accessibility & Inclusion
 

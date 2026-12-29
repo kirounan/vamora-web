@@ -2,8 +2,8 @@ export const APP_NAME = 'Vamora';
 
 export const COMPANY_NAME = 'Vamora';
 
-export const SUPPORT_EMAIL = 'm2ktechies@gmail.com';
-export const PRIVACY_EMAIL = 'm2ktechies@gmail.com';
+export const SUPPORT_EMAIL = 'contact@vamora.net';
+export const PRIVACY_EMAIL = SUPPORT_EMAIL;
 
 export const WEBSITE_URL = 'https://vamora.net';
 

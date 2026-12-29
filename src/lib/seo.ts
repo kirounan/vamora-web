@@ -1,4 +1,4 @@
-import { WEBSITE_URL } from "../config";
+import { SUPPORT_EMAIL, WEBSITE_URL } from "../config";
 import { resolveLocale } from "./locale";
 import type { Locale } from "./locale";
 
@@ -136,7 +136,7 @@ export function renderHead(meta: PageMeta) {
           alternateName: arabicNames,
           url: WEBSITE_URL,
           logo: WEBSITE_URL + "/icon-512.png",
-          email: "m2ktechies@gmail.com",
+          email: SUPPORT_EMAIL,
         },
         {
           "@type": "WebSite",

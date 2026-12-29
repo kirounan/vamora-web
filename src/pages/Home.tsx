@@ -1,10 +1,12 @@
 import { useState, useRef } from "react";
+import { SUPPORT_EMAIL } from "../config";
+import ContactSection from "../components/ContactSection";
 import { useLocale } from "../lib/locale";
 import StoreLinks from "../components/StoreLinks";
 import Icon from "../components/Icon";
 
 export default function Home() {
-  const { t, ar } = useLocale();
+  const { t, ar, privacy } = useLocale();
   const [format, setFormat] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const steps = [
@@ -98,7 +100,7 @@ export default function Home() {
     },
   ];
   const current = formats[format];
-  const faqs = [
+  const faqs: [string, React.ReactNode][] = [
     [
       t(
         "Is this fantasy football for professional leagues?",
@@ -148,10 +150,16 @@ export default function Home() {
     ],
     [
       t("Where can I get help?", "إزاي أتواصل لو محتاج مساعدة؟"),
-      t(
-        "Contact m2ktechies@gmail.com for support. For details about personal data, read the Privacy Policy linked in the footer.",
-        "راسل m2ktechies@gmail.com للمساعدة. ولتفاصيل بياناتك الشخصية، اقرأ سياسة الخصوصية الموجودة أسفل الصفحة.",
-      ),
+      <>
+        {t("Email us at", "راسلنا على")}{" "}
+        <a className="inline-link" dir="ltr" href={"mailto:" + SUPPORT_EMAIL}>
+          {SUPPORT_EMAIL}
+        </a>
+        {t(". For details about your personal data, see our", ". ولتفاصيل بياناتك الشخصية، اقرأ")}{" "}
+        <a className="inline-link" href={privacy}>
+          {t("Privacy Policy", "سياسة الخصوصية")}
+        </a>.
+      </>,
     ],
   ];
   function moveTab(key: string) {
@@ -532,6 +540,7 @@ export default function Home() {
           <StoreLinks />
         </div>
       </section>
+      <ContactSection />
     </>
   );
 }
