@@ -17,7 +17,7 @@ export default function Layout() {
       <a className="skip-link" href="#main-content">
         {t("Skip to content", "انتقل إلى المحتوى")}
       </a>
-      <header className="site-header">
+      <header className="site-header" id="top" tabIndex={-1}>
         <div className="header-inner">
           <Link
             to={home}
@@ -153,12 +153,10 @@ export default function Layout() {
             © {new Date().getFullYear()} Vamora.{" "}
             {t("All rights reserved.", "جميع الحقوق محفوظة.")}
           </span>
-          <span>
-            {t(
-              "Built by 2MK. Made for your game.",
-              "صُنع بواسطة 2MK. من أجل كورتكم.",
-            )}
-          </span>
+          <a className="back-to-top" href="#top">
+            {t("Back to top", "العودة للأعلى")}
+            <Icon name="arrow" size={18} />
+          </a>
         </div>
       </footer>
     </div>

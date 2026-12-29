@@ -69,6 +69,19 @@ test("public pages render meaningful Arabic/English content and localized metada
   assert.ok(renderPage("/").html.includes("صحابك."));
   assert.ok(renderPage("/en").html.includes("Your mates."));
 });
+test("the localized footer links back to a focusable header on the same page", () => {
+  for (const path of ["/", "/en", "/privacy-policy", "/en/privacy-policy"]) {
+    const { html, locale } = renderPage(path);
+    const doc = JSDOM.fragment(html);
+    const footer = doc.querySelector("footer");
+    const link = footer.querySelector('a[href="#top"]');
+    assert.equal(link.textContent, locale === "ar" ? "العودة للأعلى" : "Back to top");
+    assert.equal(doc.querySelectorAll("#top").length, 1);
+    assert.ok(doc.querySelector('header#top[tabindex="-1"]'));
+    assert.match(footer.textContent, /©/);
+    assert.doesNotMatch(footer.textContent, /2MK/);
+  }
+});
 test("both locales share the support address across navigation, FAQ, policy and search", () => {
   const email = "contact@vamora.net";
   for (const path of ["/", "/en", "/privacy-policy", "/en/privacy-policy"]) {
